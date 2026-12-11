@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RupeePulse — SMS Expense & Income Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">RupeePulse</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">SMS Alert Ledger & Monthly Analytics</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-open-manual" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Manual Entry</span>
+        </button>
+
+        <button id="btn-open-categories" type="button" title="Create or manage categories" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5a1.99 1.99 0 011.414.586l7 7a2 2 0 010 2.828l-5 5a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" />
+          </svg>
+          <span class="hidden md:inline">Categories</span>
+        </button>
+
+        <button id="btn-export-csv" type="button" title="Export CSV (opens in Excel)" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6m3 6V7m3 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+          <span class="hidden md:inline">CSV</span>
+        </button>
+
+        <button id="btn-export-json" type="button" title="Export JSON Backup" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span class="hidden md:inline">Export JSON</span>
+        </button>
+
+        <label for="input-import-json" title="Import JSON Backup" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span class="hidden md:inline">Import JSON</span>
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <button id="btn-clear-data" type="button" title="Clear All Data" class="inline-flex items-center justify-center p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl border border-transparent hover:border-rose-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <section aria-labelledby="sms-parser-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 id="sms-parser-heading" class="text-base font-semibold text-slate-900">Paste Bank SMS Alerts</h2>
+          <p class="text-xs text-slate-500">Supports single or bulk pasted messages (Sampath Bank debits, salary credits, POS, ATM & CEFTS). Duplicates are automatically skipped.</p>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <button id="btn-load-sample" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Load Sample Messages
+          </button>
+          <button id="btn-clear-textarea" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition">
+            Clear Box
+          </button>
+        </div>
+      </div>
+
+      <textarea
+        id="sms-input"
+        rows="4"
+        aria-label="Paste bank SMS messages here"
+        placeholder="Example:
+LKR 61,833.33 credited to AC **9889 for Salary Balance MR P VINUSHAN
+14/10/2026 21:54:04
+To Inq Call 0112303050
+
+LKR 1,000.00 debited from AC **9889 via POS at LANKA FILLING STATION 20501404
+14/10/2026 07:50:39
+To Inq Call 0112303050"
+        class="w-full rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white p-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition font-mono"
+      ></textarea>
+
+      <div class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div id="parse-feedback" class="text-xs text-slate-500 min-h-[1.25rem] flex items-center">
+          Ready to parse debit, salary credit, POS, ATM, and CEFTS alerts.
+        </div>
+        <button id="btn-parse-sms" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 active:scale-[0.99] transition shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Parse & Save Transactions</span>
+        </button>
+      </div>
+    </section>
+
+    <section aria-label="Month Selection" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Reporting Period</span>
+        <span id="db-count-badge" class="px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600 tabular-nums">0 saved</span>
+      </div>
+
+      <div class="flex items-center gap-2 w-full sm:w-auto justify-center">
+        <button id="btn-prev-month" type="button" aria-label="Previous Month" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <select id="month-selector" aria-label="Select Month" class="min-w-[180px] rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+          <option value="ALL">All Months</option>
+        </select>
+
+        <button id="btn-next-month" type="button" aria-label="Next Month" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <section aria-label="Monthly Summary KPIs" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Income</span>
+          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 11l5-5m0 0l5 5m-5-5v12" />
+            </svg>
+          </span>
+        </div>
+        <p id="kpi-income" class="mt-3 text-2xl sm:text-3xl font-bold text-emerald-600 tabular-nums">LKR 0.00</p>
+        <p id="kpi-income-sub" class="mt-1 text-xs text-slate-500">0 credit transactions</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Expenses</span>
+          <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 13l-5 5m0 0l-5-5m5 5V6" />
+            </svg>
+          </span>
+        </div>
+        <p id="kpi-expense" class="mt-3 text-2xl sm:text-3xl font-bold text-rose-600 tabular-nums">LKR 0.00</p>
+        <p id="kpi-expense-sub" class="mt-1 text-xs text-slate-500">0 debit transactions</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net Cash Flow</span>
+          <span id="kpi-net-icon" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+        <p id="kpi-net" class="mt-3 text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">LKR 0.00</p>
+        <p id="kpi-net-sub" class="mt-1 text-xs text-slate-500">Savings rate: 0%</p>
+      </div>
+    </section>
+
+    <section id="insights" aria-label="Insights" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></section>
+
+    <section aria-labelledby="matrix-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 id="matrix-heading" class="text-base font-semibold text-slate-900">Month-Wise Category Comparison</h3>
+          <p class="text-xs text-slate-500">Compare spending & income across every month by category. Click any month column or cell to inspect.</p>
+        </div>
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+          <button id="btn-matrix-expense" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition">
+            Expenses
+          </button>
+          <button id="btn-matrix-income" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+            Income
+          </button>
+        </div>
+      </div>
+
+      <div id="monthly-stacked-chart-wrapper" class="border border-slate-100 rounded-xl bg-slate-50/60 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Monthly Stacked Distribution</span>
+          <span id="stacked-chart-subtitle" class="text-xs text-slate-500">All recorded months</span>
+        </div>
+        <div id="monthly-stacked-chart" class="w-full overflow-x-auto">
+          <p class="text-xs text-slate-400 text-center py-6">Load or paste SMS messages to view month-by-month bars.</p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left border-collapse">
+          <thead id="matrix-thead" class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="py-3 px-4">Category</th>
+              <th class="py-3 px-4 text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-tbody" class="divide-y divide-slate-100 text-xs">
+            <tr>
+              <td colspan="2" class="py-8 px-4 text-center text-slate-400">No monthly category data available yet.</td>
+            </tr>
+          </tbody>
+          <tfoot id="matrix-tfoot" class="bg-slate-50/90 border-t border-slate-200 text-xs font-bold text-slate-900"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-semibold text-slate-900">Expense Breakdown</h3>
+            <p class="text-xs text-slate-500">Click any category below to filter transactions</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-clear-cat-filter" type="button" class="hidden text-[11px] font-semibold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">
+              Reset Filter
+            </button>
+            <span id="breakdown-period-label" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">All Months</span>
+          </div>
+        </div>
+
+        <div id="donut-wrapper" class="flex flex-col sm:flex-row lg:flex-col items-center gap-5">
+          <div class="relative w-44 h-44 flex-shrink-0">
+            <svg id="category-donut" viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+              <circle cx="60" cy="60" r="46" fill="transparent" stroke="#f1f5f9" stroke-width="16"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
+              <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Spent</span>
+              <span id="donut-center-total" class="text-xs font-bold text-slate-800 tabular-nums mt-0.5">LKR 0</span>
+            </div>
+          </div>
+
+          <div id="category-bars" class="w-full space-y-2.5">
+            <p class="text-xs text-slate-400 text-center py-6">No expense data for this period.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 space-y-6">
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">Friends Ledger</h3>
+              <p class="text-xs text-slate-500">Money lent and returned. Not counted as income or expense.</p>
+            </div>
+            <span id="friends-total" class="text-xs font-semibold tabular-nums text-amber-700"></span>
+          </div>
+          <div id="friends-ledger" class="space-y-2">
+            <p class="text-xs text-slate-400 text-center py-4">No loans yet. Use the "Normal / Lent / Repaid" dropdown on any transaction.</p>
+          </div>
+          <datalist id="friend-names"></datalist>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-base font-semibold text-slate-900">Top Merchants</h3>
+          <p class="text-xs text-slate-500 mb-3">Where most of your money goes in the selected period</p>
+          <div id="top-merchants" class="space-y-2">
+            <p class="text-xs text-slate-400 text-center py-4">No expenses in this period.</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Transactions</h3>
+                <p class="text-xs text-slate-500">Click category or merchant name to edit inline</p>
+              </div>
+              <span id="filtered-count-label" class="text-xs font-medium text-slate-500 tabular-nums">Showing 0 entries</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div class="sm:col-span-5 relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input id="filter-search" type="search" placeholder="Search merchant or channel..." aria-label="Search transactions" class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+              </div>
+
+              <div class="sm:col-span-3">
+                <select id="filter-type" aria-label="Filter by transaction type" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+                  <option value="ALL">All Types</option>
+                  <option value="expense">Expenses Only</option>
+                  <option value="income">Income Only</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-4">
+                <select id="filter-category" aria-label="Filter by category" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+                  <option value="ALL">All Categories</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-50/90 sticky top-0 z-10 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th class="py-3 px-4">Date & Channel</th>
+                  <th class="py-3 px-4">Merchant / Details</th>
+                  <th class="py-3 px-4">Category</th>
+                  <th class="py-3 px-4 text-right">Amount</th>
+                  <th class="py-3 px-3 text-center w-10"></th>
+                </tr>
+              </thead>
+              <tbody id="transactions-tbody" class="divide-y divide-slate-100 text-sm">
+                <tr>
+                  <td colspan="5" class="py-12 px-4 text-center text-slate-400 text-sm">
+                    No transactions yet. Paste a bank SMS above or click "Load Sample Messages" to get started.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+  </main>
+
+  <div id="manual-modal" role="dialog" aria-modal="true" aria-labelledby="manual-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="manual-modal-title" class="text-base font-bold text-slate-900">Add Manual Transaction</h3>
+        <button id="btn-close-manual" type="button" aria-label="Close modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="manual-form" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="manual-type" class="block text-xs font-medium text-slate-700 mb-1">Type</label>
+            <select id="manual-type" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+              <option value="expense">Expense (Debit)</option>
+              <option value="income">Income (Credit)</option>
+            </select>
+          </div>
+          <div>
+            <label for="manual-amount" class="block text-xs font-medium text-slate-700 mb-1">Amount (LKR)</label>
+            <input id="manual-amount" type="number" step="0.01" min="0.01" required placeholder="1500.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="manual-merchant" class="block text-xs font-medium text-slate-700 mb-1">Merchant / Description</label>
+          <input id="manual-merchant" type="text" required placeholder="e.g., Cash Lunch or Keells Super" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="manual-category" class="block text-xs font-medium text-slate-700 mb-1">Category</label>
+            <select id="manual-category" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"></select>
+          </div>
+          <div>
+            <label for="manual-date" class="block text-xs font-medium text-slate-700 mb-1">Date</label>
+            <input id="manual-date" type="date" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="manual-kind" class="block text-xs font-medium text-slate-700 mb-1">Loan</label>
+            <select id="manual-kind" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+              <option value="">Normal</option>
+              <option value="lent">Lent to friend</option>
+              <option value="repaid">Repaid by friend</option>
+            </select>
+          </div>
+          <div>
+            <label for="manual-person" class="block text-xs font-medium text-slate-700 mb-1">Friend name</label>
+            <input id="manual-person" type="text" list="friend-names" placeholder="e.g., Kasun" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button id="btn-cancel-manual" type="button" class="px-4 py-2 text-xs font-medium rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 space-y-4">
+      <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">Clear All Transactions?</h3>
+      <p class="text-xs text-slate-600 leading-relaxed">This will permanently remove all saved SMS and manual transactions from your browser storage. Consider exporting a JSON backup first.</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btn-confirm-cancel" type="button" class="px-4 py-2 text-xs font-medium rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">Cancel</button>
+        <button id="btn-confirm-proceed" type="button" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 text-white hover:bg-rose-700">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="category-modal" role="dialog" aria-modal="true" aria-labelledby="category-modal-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="category-modal-title" class="text-base font-bold text-slate-900">New Category</h3>
+        <button id="btn-close-category" type="button" aria-label="Close modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="category-form" class="space-y-3.5">
+        <div>
+          <label for="category-name" class="block text-xs font-medium text-slate-700 mb-1">Category name</label>
+          <input id="category-name" type="text" maxlength="30" required placeholder="e.g., Medical, Rent, Gifts" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          <p id="category-error" class="hidden mt-1 text-xs text-rose-600"></p>
+        </div>
+        <div>
+          <span class="block text-xs font-medium text-slate-700 mb-1.5">Colour</span>
+          <div id="category-swatches" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div class="pt-1 flex items-center justify-end gap-2">
+          <button id="btn-cancel-category" type="button" class="px-4 py-2 text-xs font-medium rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" id="category-submit-label" class="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">Create</button>
+        </div>
+      </form>
+
+      <div id="custom-cat-list-wrap" class="hidden border-t border-slate-100 pt-3">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">Your categories</p>
+        <div id="custom-cat-list" class="space-y-1.5"></div>
+        <p class="mt-2 text-[11px] text-slate-400">Removing a category moves its transactions back to Uncategorized.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'rupeepulse_transactions_v1';
+
+      const CATEGORIES = [
+        'Salary',
+        'Income',
+        'Fuel & Transport',
+        'Groceries',
+        'Dining & Food',
+        'Utilities & Bills',
+        'Shopping',
+        'Transfers',
+        'Uncategorized'
+      ];
+
+      const CATEGORY_COLORS = {
+        'Salary': '#059669',
+        'Income': '#14b8a6',
+        'Fuel & Transport': '#f59e0b',
+        'Groceries': '#10b981',
+        'Dining & Food': '#f43f5e',
+        'Utilities & Bills': '#3b82f6',
+        'Shopping': '#ec4899',
+        'Transfers': '#06b6d4',
+        'Uncategorized': '#94a3b8'
+      };
+
+      const CUSTOM_CAT_KEY = 'rupeepulse_custom_categories_v1';
+      const NEW_CAT_VALUE = '__new__';
+      // No purple on purpose
+      const PALETTE = ['#0ea5e9', '#f97316', '#84cc16', '#ef4444', '#eab308', '#14b8a6', '#ec4899', '#64748b', '#22c55e', '#06b6d4'];
+      let customCategories = [];
+
+      const CATEGORY_RULES = [
+        { pattern: /SALARY|PAYROLL|WAGE/i, category: 'Salary' },
+        { pattern: /FILLING STATION|FUEL|CEYPETCO|LIOC|LANKA IOC|PICKME|UBER(?!\s*EATS)|HIGHWAY|EXPRESSWAY|PARKING/i, category: 'Fuel & Transport' },
+        { pattern: /KEELLS|CARGILLS|GLOMARK|ARPICO|SPAR|LAUGFS SUPER|SUPERMARKET|FRESH/i, category: 'Groceries' },
+        { pattern: /PIZZA|KFC|MCDONALD|BURGER|CAFE|COFFEE|RESTAURANT|BAKERY|HOTEL|UBER EATS|CHINESE DRAGON|DOMINOS|BARISTA/i, category: 'Dining & Food' },
+        { pattern: /DIALOG|MOBITEL|SLT|LECO|CEB|WATER BOARD|NWSDB|AIRTEL|HUTCH|BILL PAY|UTILITY/i, category: 'Utilities & Bills' },
+        { pattern: /ODEL|NOLIMIT|FASHION|COOL PLANET|DARAZ|SOFTLOGIC|SINGER|ABANS|PHARMACY|HEALTHGUARD|LANKA HOSPITALS/i, category: 'Shopping' },
+        { pattern: /CEFTS|SLIPS|FUND TRANSFER|IB TRF|ATM/i, category: 'Transfers' }
+      ];
+
+      const SAMPLE_SMS_BATCH = `LKR 61,833.33 credited to AC **9889 for Salary Balance MR P VINUSHAN
+14/10/2026 21:54:04
+To Inq Call 0112303050
+
+LKR 1,000.00 debited from AC **9889 via POS at LANKA FILLING STATION 20501404
+14/10/2026 07:50:39
+To Inq Call 0112303050
+
+LKR 8,450.50 debited from AC **9889 via POS at KEELLS SUPER COLOMBO 05 10492811
+16/10/2026 18:22:10
+To Inq Call 0112303050
+
+LKR 3,200.00 debited from AC **9889 via POS at PIZZA HUT HAVELOCK 30918273
+28/10/2026 20:11:45
+To Inq Call 0112303050
+
+LKR 4,500.00 debited from AC **9889 via IB to DIALOG AXIATA PLC
+03/11/2026 10:05:12
+To Inq Call 0112303050
+
+LKR 2,500.00 debited from AC **9889 via POS at LANKA IOC FILLING STATION 44019283
+09/11/2026 08:14:22
+To Inq Call 0112303050
+
+LKR 61,833.33 credited to AC **9889 for Salary Balance MR P VINUSHAN
+14/11/2026 21:40:12
+To Inq Call 0112303050
+
+LKR 12,340.00 debited from AC **9889 via POS at CARGILLS FOOD CITY 88192011
+15/11/2026 17:45:03
+To Inq Call 0112303050
+
+LKR 6,800.00 debited from AC **9889 via POS at ODEL ALEXANDRA PLACE 99182734
+02/12/2026 16:30:19
+To Inq Call 0112303050
+
+LKR 1,850.00 debited from AC **9889 via POS at BARISTA COFFEE LANKA 55102938
+06/12/2026 11:20:44
+To Inq Call 0112303050
+
+LKR 10,000.00 debited from AC **9889 via ATM at SAMPATH ATM THIMBIRIGASYAYA
+09/12/2026 14:05:00
+To Inq Call 0112303050`;
+
+      let transactions = [];
+      let selectedMonth = 'ALL';
+      let matrixMode = 'expense';
+      let filterSearch = '';
+      let filterType = 'ALL';
+      let filterCategory = 'ALL';
+
+      const el = {
+        smsInput: document.getElementById('sms-input'),
+        parseFeedback: document.getElementById('parse-feedback'),
+        btnParseSms: document.getElementById('btn-parse-sms'),
+        btnLoadSample: document.getElementById('btn-load-sample'),
+        btnClearTextarea: document.getElementById('btn-clear-textarea'),
+        monthSelector: document.getElementById('month-selector'),
+        btnPrevMonth: document.getElementById('btn-prev-month'),
+        btnNextMonth: document.getElementById('btn-next-month'),
+        dbCountBadge: document.getElementById('db-count-badge'),
+        kpiIncome: document.getElementById('kpi-income'),
+        kpiIncomeSub: document.getElementById('kpi-income-sub'),
+        kpiExpense: document.getElementById('kpi-expense'),
+        kpiExpenseSub: document.getElementById('kpi-expense-sub'),
+        kpiNet: document.getElementById('kpi-net'),
+        kpiNetSub: document.getElementById('kpi-net-sub'),
+        kpiNetIcon: document.getElementById('kpi-net-icon'),
+        insights: document.getElementById('insights'),
+        topMerchants: document.getElementById('top-merchants'),
+        btnExportCsv: document.getElementById('btn-export-csv'),
+        btnOpenCategories: document.getElementById('btn-open-categories'),
+        categoryModal: document.getElementById('category-modal'),
+        categoryModalTitle: document.getElementById('category-modal-title'),
+        categoryForm: document.getElementById('category-form'),
+        categoryName: document.getElementById('category-name'),
+        categoryError: document.getElementById('category-error'),
+        categorySwatches: document.getElementById('category-swatches'),
+        categorySubmit: document.getElementById('category-submit-label'),
+        categoryListWrap: document.getElementById('custom-cat-list-wrap'),
+        categoryList: document.getElementById('custom-cat-list'),
+        btnCloseCategory: document.getElementById('btn-close-category'),
+        btnCancelCategory: document.getElementById('btn-cancel-category'),
+        friendsLedger: document.getElementById('friends-ledger'),
+        friendsTotal: document.getElementById('friends-total'),
+        friendNames: document.getElementById('friend-names'),
+        manualKind: document.getElementById('manual-kind'),
+        manualPerson: document.getElementById('manual-person'),
+        btnMatrixExpense: document.getElementById('btn-matrix-expense'),
+        btnMatrixIncome: document.getElementById('btn-matrix-income'),
+        stackedChartSubtitle: document.getElementById('stacked-chart-subtitle'),
+        monthlyStackedChart: document.getElementById('monthly-stacked-chart'),
+        matrixThead: document.getElementById('matrix-thead'),
+        matrixTbody: document.getElementById('matrix-tbody'),
+        matrixTfoot: document.getElementById('matrix-tfoot'),
+        btnClearCatFilter: document.getElementById('btn-clear-cat-filter'),
+        breakdownPeriodLabel: document.getElementById('breakdown-period-label'),
+        categoryDonut: document.getElementById('category-donut'),
+        donutCenterTotal: document.getElementById('donut-center-total'),
+        categoryBars: document.getElementById('category-bars'),
+        filterSearch: document.getElementById('filter-search'),
+        filterType: document.getElementById('filter-type'),
+        filterCategory: document.getElementById('filter-category'),
+        filteredCountLabel: document.getElementById('filtered-count-label'),
+        transactionsTbody: document.getElementById('transactions-tbody'),
+        btnExportJson: document.getElementById('btn-export-json'),
+        inputImportJson: document.getElementById('input-import-json'),
+        btnClearData: document.getElementById('btn-clear-data'),
+        btnOpenManual: document.getElementById('btn-open-manual'),
+        manualModal: document.getElementById('manual-modal'),
+        btnCloseManual: document.getElementById('btn-close-manual'),
+        btnCancelManual: document.getElementById('btn-cancel-manual'),
+        manualForm: document.getElementById('manual-form'),
+        manualType: document.getElementById('manual-type'),
+        manualAmount: document.getElementById('manual-amount'),
+        manualMerchant: document.getElementById('manual-merchant'),
+        manualCategory: document.getElementById('manual-category'),
+        manualDate: document.getElementById('manual-date'),
+        confirmModal: document.getElementById('confirm-modal'),
+        btnConfirmCancel: document.getElementById('btn-confirm-cancel'),
+        btnConfirmProceed: document.getElementById('btn-confirm-proceed'),
+        toastContainer: document.getElementById('toast-container')
+      };
+
+      const showToast = (message, tone = 'info') => {
+        const colors = {
+          success: 'bg-emerald-900 text-white border-emerald-700',
+          warning: 'bg-amber-900 text-white border-amber-700',
+          error: 'bg-rose-900 text-white border-rose-700',
+          info: 'bg-slate-900 text-white border-slate-700'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs font-medium shadow-lg transition-all duration-300 transform translate-y-2 opacity-0 ${colors[tone] || colors.info}`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      };
+
+      const formatLKR = (amount) => {
+        const abs = Math.abs(amount).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        return `${amount < 0 ? '-' : ''}LKR ${abs}`;
+      };
+
+      const formatCompactLKR = (amount) => {
+        if (amount >= 1000000) return `LKR ${(amount / 1000000).toFixed(2)}M`;
+        if (amount >= 1000) return `LKR ${(amount / 1000).toFixed(1)}k`;
+        return `LKR ${amount.toFixed(0)}`;
+      };
+
+      const formatMonthLabel = (monthKey) => {
+        if (monthKey === 'ALL') return 'All Months';
+        const [year, month] = monthKey.split('-');
+        const date = new Date(Number(year), Number(month) - 1, 1);
+        return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      };
+
+      const formatShortMonthLabel = (monthKey) => {
+        const [year, month] = monthKey.split('-');
+        const date = new Date(Number(year), Number(month) - 1, 1);
+        return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+      };
+
+      const formatDisplayDate = (isoString) => {
+        const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return isoString;
+        const d = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const t = isoString.includes('T') ? isoString.split('T')[1].slice(0, 5) : '';
+        return t && t !== '00:00' ? `${d} · ${t}` : d;
+      };
+
+      const inferCategory = (merchant, channel, type) => {
+        const target = `${merchant} ${channel}`;
+        const matched = CATEGORY_RULES.find((r) => r.pattern.test(target));
+        if (matched) {
+          if (type === 'income' && matched.category === 'Transfers') {
+            return 'Income';
+          }
+          return matched.category;
+        }
+        return type === 'income' ? 'Income' : 'Uncategorized';
+      };
+
+      const cleanMerchantName = (raw) =>
+        raw
+          .replace(/\s+\d{5,}$/, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+      const parseSriLankanDate = (datePart, timePart) => {
+        const [day, month, year] = datePart.split(/[\/\-]/);
+        const paddedMonth = month.padStart(2, '0');
+        const paddedDay = day.padStart(2, '0');
+        const time = timePart || '00:00:00';
+        return {
+          iso: `${year}-${paddedMonth}-${paddedDay}T${time}`,
+          monthKey: `${year}-${paddedMonth}`
+        };
+      };
+
+      const createDeterministicHash = (input) => {
+        let hash = 2166136261;
+        for (let i = 0; i < input.length; i++) {
+          hash ^= input.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        return (hash >>> 0).toString(16);
+      };
+
+      const parseBankSmsBatch = (rawInput) => {
+        const sanitized = rawInput
+          .replace(/To\s+Inq\s+Call\s+\d+/gi, '')
+          .trim();
+
+        if (!sanitized) return { parsed: [], unrecognizedCount: 0 };
+
+        const chunks = sanitized
+          .split(/(?=(?:LKR|Rs\.?)\s*[\d,]+\.\d{2}\s+(?:debited|credited))/i)
+          .map((c) => c.trim())
+          .filter(Boolean);
+
+        const parsed = [];
+        let unrecognizedCount = 0;
+
+        for (const chunk of chunks) {
+          const headerMatch = chunk.match(
+            /^(LKR|Rs\.?)\s*([\d,]+\.\d{2})\s+(debited|credited)\s+(?:from|to)\s+AC\s+([*\d]+)(?:\s+via\s+([A-Z0-9_-]+))?(?:\s+(?:for|at|to|from)\s+(.+?))?(?=\s+\d{2}[\/\-]\d{2}[\/\-]\d{4}|\r?\n|$)/is
+          );
+          const dateMatch = chunk.match(/(\d{2}[\/\-]\d{2}[\/\-]\d{4})(?:\s+(\d{2}:\d{2}:\d{2}))?/);
+
+          if (!headerMatch || !dateMatch) {
+            unrecognizedCount++;
+            continue;
+          }
+
+          const [, rawCurrency, rawAmount, direction, accountMask, rawChannel, rawMerchant] = headerMatch;
+          const [, datePart, timePart] = dateMatch;
+
+          const amount = Number.parseFloat(rawAmount.replace(/,/g, ''));
+          if (Number.isNaN(amount) || amount <= 0) {
+            unrecognizedCount++;
+            continue;
+          }
+
+          const type = direction.toLowerCase() === 'credited' ? 'income' : 'expense';
+          const channel = rawChannel ? rawChannel.trim().toUpperCase() : (type === 'income' ? 'CREDIT' : 'BANK');
+          const merchant = rawMerchant
+            ? cleanMerchantName(rawMerchant)
+            : type === 'income'
+              ? 'Account Credit'
+              : `${channel} Transaction`;
+          const { iso, monthKey } = parseSriLankanDate(datePart, timePart);
+          const id = createDeterministicHash(`${iso}|${amount.toFixed(2)}|${type}|${merchant.toUpperCase()}`);
+
+          parsed.push({
+            id,
+            amount,
+            currency: rawCurrency.toUpperCase().replace('.', ''),
+            type,
+            accountMask,
+            channel,
+            merchant,
+            category: inferCategory(merchant, channel, type),
+            timestamp: iso,
+            monthKey,
+            source: 'SMS'
+          });
+        }
+
+        return { parsed, unrecognizedCount };
+      };
+
+      const saveToStorage = () => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+        } catch (err) {
+          showToast('Storage quota exceeded. Please export a JSON backup.', 'error');
+        }
+      };
+
+      const loadFromStorage = () => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const data = JSON.parse(raw);
+          return Array.isArray(data) ? data : [];
+        } catch {
+          return [];
+        }
+      };
+
+      const getAvailableMonths = () => {
+        const set = new Set(transactions.map((t) => t.monthKey));
+        return Array.from(set).sort((a, b) => b.localeCompare(a));
+      };
+
+      const categoryOptionsHtml = (selected, withNew = true) =>
+        CATEGORIES.map(
+          (c) => `<option value="${escapeHtml(c)}" ${c === selected ? 'selected' : ''}>${escapeHtml(c)}</option>`
+        ).join('') + (withNew ? `<option value="${NEW_CAT_VALUE}">+ New category…</option>` : '');
+
+      const populateCategoryDropdowns = () => {
+        const prevFilter = el.filterCategory.value;
+        const prevManual = el.manualCategory.value;
+
+        el.filterCategory.innerHTML = '<option value="ALL">All Categories</option>' + categoryOptionsHtml('', false);
+        el.filterCategory.value = prevFilter === 'ALL' || CATEGORIES.includes(prevFilter) ? prevFilter || 'ALL' : 'ALL';
+        filterCategory = el.filterCategory.value;
+
+        el.manualCategory.innerHTML = categoryOptionsHtml(prevManual);
+        if (CATEGORIES.includes(prevManual)) el.manualCategory.value = prevManual;
+      };
+
+      const loadCustomCategories = () => {
+        try {
+          const raw = JSON.parse(localStorage.getItem(CUSTOM_CAT_KEY) || '[]');
+          if (!Array.isArray(raw)) return;
+          raw.forEach((c) => {
+            if (c && typeof c.name === 'string' && c.name.trim()) registerCategory(c.name, c.color);
+          });
+        } catch { /* ignore corrupt data */ }
+      };
+
+      const saveCustomCategories = () => {
+        try {
+          localStorage.setItem(CUSTOM_CAT_KEY, JSON.stringify(customCategories));
+        } catch {
+          showToast('Could not save categories (storage full).', 'error');
+        }
+      };
+
+      const findCategory = (name) =>
+        CATEGORIES.find((c) => c.toLowerCase() === String(name).trim().toLowerCase());
+
+      const nextPaletteColor = () =>
+        PALETTE.find((c) => !Object.values(CATEGORY_COLORS).includes(c)) || PALETTE[customCategories.length % PALETTE.length];
+
+      const registerCategory = (rawName, color) => {
+        const name = String(rawName).trim().replace(/\s+/g, ' ');
+        const existing = findCategory(name);
+        if (existing) return existing;
+        const finalColor = /^#[0-9a-f]{6}$/i.test(color || '') ? color : nextPaletteColor();
+        CATEGORIES.splice(CATEGORIES.indexOf('Uncategorized'), 0, name);
+        CATEGORY_COLORS[name] = finalColor;
+        customCategories.push({ name, color: finalColor });
+        return name;
+      };
+
+      const removeCategory = (name) => {
+        const i = CATEGORIES.indexOf(name);
+        if (i === -1 || !customCategories.some((c) => c.name === name)) return;
+        CATEGORIES.splice(i, 1);
+        delete CATEGORY_COLORS[name];
+        customCategories = customCategories.filter((c) => c.name !== name);
+        transactions.forEach((t) => {
+          if (t.category === name) t.category = 'Uncategorized';
+        });
+        if (filterCategory === name) filterCategory = 'ALL';
+        saveCustomCategories();
+        saveToStorage();
+        populateCategoryDropdowns();
+        renderApp(false);
+      };
+
+      let categoryModalCtx = {};
+      let selectedSwatch = PALETTE[0];
+
+      const renderSwatches = () => {
+        el.categorySwatches.innerHTML = PALETTE.map(
+          (c) => `<button type="button" data-color="${c}" aria-label="Colour ${c}" class="w-7 h-7 rounded-full border-2 transition ${
+            c === selectedSwatch ? 'border-slate-900 scale-110' : 'border-white ring-1 ring-slate-200'
+          }" style="background-color:${c}"></button>`
+        ).join('');
+      };
+
+      const renderCustomCatList = () => {
+        el.categoryListWrap.classList.toggle('hidden', customCategories.length === 0);
+        el.categoryList.innerHTML = customCategories
+          .map((c) => {
+            const used = transactions.filter((t) => t.category === c.name).length;
+            return `
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-1.5 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color:${c.color}"></span>
+                  <span class="font-medium text-slate-800 truncate">${escapeHtml(c.name)}</span>
+                  <span class="text-slate-400">(${used})</span>
+                </div>
+                <button type="button" data-remove-cat="${escapeHtml(c.name)}" class="text-slate-400 hover:text-rose-600 font-medium">Remove</button>
+              </div>`;
+          })
+          .join('');
+      };
+
+      const openCategoryModal = (ctx = {}) => {
+        categoryModalCtx = ctx;
+        selectedSwatch = nextPaletteColor();
+        el.categoryName.value = '';
+        el.categoryError.classList.add('hidden');
+        const assigning = Boolean(ctx.txId || ctx.manual);
+        el.categoryModalTitle.textContent = assigning ? 'New Category' : 'Manage Categories';
+        el.categorySubmit.textContent = assigning ? 'Create & Assign' : 'Create';
+        renderSwatches();
+        renderCustomCatList();
+        el.categoryModal.classList.remove('hidden');
+        el.categoryModal.classList.add('flex');
+        el.categoryName.focus();
+      };
+
+      const closeCategoryModal = () => {
+        el.categoryModal.classList.add('hidden');
+        el.categoryModal.classList.remove('flex');
+        categoryModalCtx = {};
+      };
+
+      const syncMonthSelector = (preferLatest = false) => {
+        const months = getAvailableMonths();
+        const previous = selectedMonth;
+
+        el.monthSelector.innerHTML = '<option value="ALL">All Months</option>';
+        months.forEach((m) => {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = formatMonthLabel(m);
+          el.monthSelector.appendChild(opt);
+        });
+
+        if (preferLatest && months.length > 0) {
+          selectedMonth = months[0];
+        } else if (previous !== 'ALL' && months.includes(previous)) {
+          selectedMonth = previous;
+        } else if (months.length > 0 && previous === 'ALL' && transactions.length > 0 && preferLatest) {
+          selectedMonth = months[0];
+        } else if (previous !== 'ALL' && !months.includes(previous)) {
+          selectedMonth = months.length > 0 ? months[0] : 'ALL';
+        }
+
+        el.monthSelector.value = selectedMonth;
+        updateMonthNavButtons(months);
+      };
+
+      const updateMonthNavButtons = (months) => {
+        if (months.length === 0) {
+          el.btnPrevMonth.disabled = true;
+          el.btnNextMonth.disabled = true;
+          return;
+        }
+        if (selectedMonth === 'ALL') {
+          el.btnPrevMonth.disabled = false;
+          el.btnNextMonth.disabled = true;
+          return;
+        }
+        const idx = months.indexOf(selectedMonth);
+        el.btnPrevMonth.disabled = idx === -1 || idx >= months.length - 1;
+        el.btnNextMonth.disabled = false;
+      };
+
+      const renderKPIs = (periodTransactions) => {
+        let income = 0;
+        let incomeCount = 0;
+        let expense = 0;
+        let expenseCount = 0;
+
+        for (const tx of periodTransactions) {
+          if (tx.type === 'income') {
+            income += tx.amount;
+            incomeCount++;
+          } else {
+            expense += tx.amount;
+            expenseCount++;
+          }
+        }
+
+        const net = income - expense;
+        const savingsRate = income > 0 ? Math.round((net / income) * 100) : 0;
+
+        el.kpiIncome.textContent = formatLKR(income);
+        el.kpiIncomeSub.textContent = `${incomeCount} credit transaction${incomeCount === 1 ? '' : 's'}`;
+
+        el.kpiExpense.textContent = formatLKR(expense);
+        el.kpiExpenseSub.textContent = `${expenseCount} debit transaction${expenseCount === 1 ? '' : 's'}`;
+
+        el.kpiNet.textContent = formatLKR(net);
+        el.kpiNet.className = `mt-3 text-2xl sm:text-3xl font-bold tabular-nums ${
+          net > 0 ? 'text-emerald-600' : net < 0 ? 'text-rose-600' : 'text-slate-900'
+        }`;
+        el.kpiNetSub.textContent = income > 0
+          ? `Savings rate: ${savingsRate}%`
+          : expense > 0
+            ? 'No income recorded in period'
+            : 'No activity recorded';
+      };
+
+      const renderCategoryBreakdown = (periodTransactions) => {
+        el.breakdownPeriodLabel.textContent = formatMonthLabel(selectedMonth);
+        el.btnClearCatFilter.classList.toggle('hidden', filterCategory === 'ALL');
+
+        const expenses = periodTransactions.filter((t) => t.type === 'expense');
+        const totalSpent = expenses.reduce((sum, t) => sum + t.amount, 0);
+
+        el.donutCenterTotal.textContent = formatCompactLKR(totalSpent);
+
+        const existingSegments = el.categoryDonut.querySelectorAll('.donut-segment');
+        existingSegments.forEach((seg) => seg.remove());
+
+        if (totalSpent <= 0) {
+          el.categoryBars.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">No expense data for this period.</p>';
+          return;
+        }
+
+        const totalsMap = {};
+        const countsMap = {};
+        for (const tx of expenses) {
+          totalsMap[tx.category] = (totalsMap[tx.category] || 0) + tx.amount;
+          countsMap[tx.category] = (countsMap[tx.category] || 0) + 1;
+        }
+
+        const sorted = Object.entries(totalsMap)
+          .map(([category, amount]) => ({
+            category,
+            amount,
+            count: countsMap[category] || 0,
+            pct: (amount / totalSpent) * 100,
+            color: CATEGORY_COLORS[category] || '#64748b'
+          }))
+          .sort((a, b) => b.amount - a.amount);
+
+        const radius = 46;
+        const circumference = 2 * Math.PI * radius;
+        let cumulativeOffset = 0;
+
+        sorted.forEach((item) => {
+          const segmentLength = (item.pct / 100) * circumference;
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', '60');
+          circle.setAttribute('cy', '60');
+          circle.setAttribute('r', String(radius));
+          circle.setAttribute('fill', 'transparent');
+          circle.setAttribute('stroke', item.color);
+          circle.setAttribute('stroke-width', '16');
+          circle.setAttribute('stroke-dasharray', `${segmentLength} ${circumference}`);
+          circle.setAttribute('stroke-dashoffset', String(-cumulativeOffset));
+          circle.setAttribute('class', 'donut-segment transition-all duration-300');
+          el.categoryDonut.appendChild(circle);
+          cumulativeOffset += segmentLength;
+        });
+
+        el.categoryBars.innerHTML = sorted
+          .map((item) => {
+            const isSelected = filterCategory === item.category;
+            const cardClasses = isSelected
+              ? 'border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500/30'
+              : 'border-transparent hover:border-slate-200 hover:bg-slate-50';
+            return `
+              <button
+                type="button"
+                data-action="select-breakdown-cat"
+                data-category="${escapeHtml(item.category)}"
+                class="w-full text-left p-2.5 rounded-xl border transition space-y-1.5 ${cardClasses}"
+              >
+                <div class="flex items-center justify-between text-xs gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${item.color}"></span>
+                    <span class="font-semibold text-slate-800 truncate">${escapeHtml(item.category)}</span>
+                    <span class="text-[11px] text-slate-400 flex-shrink-0">(${item.count})</span>
+                  </div>
+                  <div class="flex items-center gap-2 flex-shrink-0 tabular-nums">
+                    <span class="font-bold text-slate-900">${formatLKR(item.amount)}</span>
+                    <span class="text-slate-400 w-10 text-right">${item.pct.toFixed(0)}%</span>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300" style="width: ${Math.max(item.pct, 2)}%; background-color: ${item.color}"></div>
+                </div>
+              </button>
+            `;
+          })
+          .join('');
+      };
+
+      const renderMonthlyCategoryMatrix = () => {
+        const monthsAsc = getAvailableMonths().slice().sort((a, b) => a.localeCompare(b));
+        const modeTransactions = transactions.filter((t) => t.type === matrixMode && !t.kind);
+
+        el.stackedChartSubtitle.textContent = `${monthsAsc.length} month${monthsAsc.length === 1 ? '' : 's'} · ${matrixMode === 'expense' ? 'Expenses' : 'Income'}`;
+
+        if (monthsAsc.length === 0 || modeTransactions.length === 0) {
+          el.monthlyStackedChart.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No ${matrixMode} transactions recorded across months yet.</p>`;
+          el.matrixThead.innerHTML = `
+            <tr>
+              <th class="py-3 px-4">Category</th>
+              <th class="py-3 px-4 text-right">Total</th>
+            </tr>
+          `;
+          el.matrixTbody.innerHTML = `
+            <tr>
+              <td colspan="2" class="py-8 px-4 text-center text-slate-400">No monthly ${matrixMode} data available yet.</td>
+            </tr>
+          `;
+          el.matrixTfoot.innerHTML = '';
+          return;
+        }
+
+        const activeCategories = CATEGORIES.filter((cat) =>
+          modeTransactions.some((t) => t.category === cat)
+        );
+
+        const cellTotals = {};
+        const monthTotals = {};
+        const catTotals = {};
+
+        for (const cat of activeCategories) {
+          cellTotals[cat] = {};
+          catTotals[cat] = 0;
+          for (const m of monthsAsc) {
+            cellTotals[cat][m] = 0;
+          }
+        }
+        for (const m of monthsAsc) {
+          monthTotals[m] = 0;
+        }
+
+        for (const tx of modeTransactions) {
+          if (!cellTotals[tx.category]) {
+            cellTotals[tx.category] = {};
+            catTotals[tx.category] = 0;
+          }
+          cellTotals[tx.category][tx.monthKey] = (cellTotals[tx.category][tx.monthKey] || 0) + tx.amount;
+          monthTotals[tx.monthKey] = (monthTotals[tx.monthKey] || 0) + tx.amount;
+          catTotals[tx.category] = (catTotals[tx.category] || 0) + tx.amount;
+        }
+
+        const sortedCategories = activeCategories.sort((a, b) => catTotals[b] - catTotals[a]);
+        const maxMonthTotal = Math.max(...monthsAsc.map((m) => monthTotals[m]), 1);
+        const grandTotal = Object.values(monthTotals).reduce((s, v) => s + v, 0);
+
+        el.monthlyStackedChart.innerHTML = `
+          <div class="flex items-end gap-4 sm:gap-6 min-w-max pt-4 pb-1 px-2">
+            ${monthsAsc
+              .map((m) => {
+                const total = monthTotals[m] || 0;
+                const heightPct = Math.max((total / maxMonthTotal) * 100, total > 0 ? 4 : 0);
+                const isSelectedMonth = selectedMonth === m;
+                const segmentsHtml = sortedCategories
+                  .map((cat) => {
+                    const val = cellTotals[cat][m] || 0;
+                    if (val <= 0 || total <= 0) return '';
+                    const segPct = (val / total) * 100;
+                    const color = CATEGORY_COLORS[cat] || '#64748b';
+                    return `<div title="${escapeHtml(cat)}: ${formatLKR(val)}" style="height: ${segPct}%; background-color: ${color};" class="w-full transition-all duration-300"></div>`;
+                  })
+                  .join('');
+
+                return `
+                  <button
+                    type="button"
+                    data-action="select-matrix-month"
+                    data-month="${escapeHtml(m)}"
+                    class="group flex flex-col items-center gap-2 focus:outline-none min-w-[76px]"
+                  >
+                    <span class="text-[11px] font-bold tabular-nums text-slate-700 group-hover:text-emerald-700">
+                      ${formatCompactLKR(total)}
+                    </span>
+                    <div class="w-12 sm:w-14 h-36 bg-slate-200/70 rounded-xl p-1 flex flex-col justify-end overflow-hidden transition ${
+                      isSelectedMonth ? 'ring-2 ring-emerald-500 bg-emerald-50/60' : 'group-hover:bg-slate-200'
+                    }">
+                      <div style="height: ${heightPct}%;" class="w-full rounded-lg overflow-hidden flex flex-col-reverse shadow-xs">
+                        ${segmentsHtml}
+                      </div>
+                    </div>
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-md transition ${
+                      isSelectedMonth
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-600 group-hover:bg-slate-200/70'
+                    }">
+                      ${escapeHtml(formatShortMonthLabel(m))}
+                    </span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+
+        const monthHeadersHtml = monthsAsc
+          .map((m) => {
+            const isSelected = selectedMonth === m;
+            return `
+              <th class="py-3 px-4 text-right whitespace-nowrap">
+                <button
+                  type="button"
+                  data-action="select-matrix-month"
+                  data-month="${escapeHtml(m)}"
+                  class="inline-flex items-center gap-1 font-semibold uppercase tracking-wider hover:text-emerald-600 transition ${
+                    isSelected ? 'text-emerald-700 underline decoration-2 underline-offset-4' : 'text-slate-600'
+                  }"
+                >
+                  ${escapeHtml(formatShortMonthLabel(m))}
+                </button>
+              </th>
+            `;
+          })
+          .join('');
+
+        el.matrixThead.innerHTML = `
+          <tr>
+            <th class="py-3 px-4 sticky left-0 bg-slate-50 z-10">Category</th>
+            ${monthHeadersHtml}
+            <th class="py-3 px-4 text-right whitespace-nowrap bg-slate-100/70 text-slate-700">Monthly Avg</th>
+            <th class="py-3 px-4 text-right whitespace-nowrap bg-slate-100 text-slate-900">Total</th>
+          </tr>
+        `;
+
+        el.matrixTbody.innerHTML = sortedCategories
+          .map((cat) => {
+            const color = CATEGORY_COLORS[cat] || '#64748b';
+            const rowTotal = catTotals[cat] || 0;
+            const rowAvg = rowTotal / monthsAsc.length;
+
+            const cellsHtml = monthsAsc
+              .map((m) => {
+                const val = cellTotals[cat][m] || 0;
+                const isSelectedCell = selectedMonth === m && filterCategory === cat;
+                if (val <= 0) {
+                  return `<td class="py-3 px-4 text-right tabular-nums text-slate-300">—</td>`;
+                }
+                return `
+                  <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">
+                    <button
+                      type="button"
+                      data-action="select-matrix-cell"
+                      data-month="${escapeHtml(m)}"
+                      data-category="${escapeHtml(cat)}"
+                      class="px-2 py-1 rounded-lg font-medium transition ${
+                        isSelectedCell
+                          ? 'bg-emerald-600 text-white font-semibold'
+                          : 'text-slate-800 hover:bg-emerald-50 hover:text-emerald-800'
+                      }"
+                    >
+                      ${formatLKR(val)}
+                    </button>
+                  </td>
+                `;
+              })
+              .join('');
+
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="py-3 px-4 whitespace-nowrap sticky left-0 bg-white z-10 font-semibold text-slate-800">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${color}"></span>
+                    <span>${escapeHtml(cat)}</span>
+                  </div>
+                </td>
+                ${cellsHtml}
+                <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap bg-slate-50/50 text-slate-600 font-medium">
+                  ${formatLKR(rowAvg)}
+                </td>
+                <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap bg-slate-50 font-bold text-slate-900">
+                  ${formatLKR(rowTotal)}
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        const footerCellsHtml = monthsAsc
+          .map(
+            (m) => `
+              <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap ${
+                selectedMonth === m ? 'text-emerald-700' : 'text-slate-900'
+              }">
+                ${formatLKR(monthTotals[m] || 0)}
+              </td>
+            `
+          )
+          .join('');
+
+        el.matrixTfoot.innerHTML = `
+          <tr>
+            <td class="py-3 px-4 sticky left-0 bg-slate-50 z-10 uppercase tracking-wider text-[11px] text-slate-600">
+              Monthly Total
+            </td>
+            ${footerCellsHtml}
+            <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap bg-slate-100/70 text-slate-700">
+              ${formatLKR(grandTotal / monthsAsc.length)}
+            </td>
+            <td class="py-3 px-4 text-right tabular-nums whitespace-nowrap bg-slate-100 text-slate-950">
+              ${formatLKR(grandTotal)}
+            </td>
+          </tr>
+        `;
+      };
+
+      const escapeHtml = (str) =>
+        String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+      const renderLedger = (periodTransactions) => {
+        const searchLower = filterSearch.trim().toLowerCase();
+
+        const filtered = periodTransactions
+          .filter((tx) => {
+            if (filterType !== 'ALL' && tx.type !== filterType) return false;
+            if (filterCategory !== 'ALL' && tx.category !== filterCategory) return false;
+            if (searchLower) {
+              const hay = `${tx.merchant} ${tx.channel} ${tx.category}`.toLowerCase();
+              if (!hay.includes(searchLower)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+
+        el.filteredCountLabel.textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
+
+        if (filtered.length === 0) {
+          el.transactionsTbody.innerHTML = `
+            <tr>
+              <td colspan="5" class="py-12 px-4 text-center text-slate-400 text-xs">
+                No matching transactions found for the current filters.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        el.transactionsTbody.innerHTML = filtered
+          .map((tx) => {
+            const isIncome = tx.type === 'income';
+            const amountClass = isIncome ? 'text-emerald-600' : 'text-slate-900';
+            const sign = isIncome ? '+' : '-';
+            const badgeColor = CATEGORY_COLORS[tx.category] || '#94a3b8';
+
+            const categoryOptions = categoryOptionsHtml(tx.category);
+
+            return `
+              <tr data-id="${escapeHtml(tx.id)}" class="hover:bg-slate-50/80 transition group">
+                <td class="py-3 px-4 whitespace-nowrap align-top">
+                  <div class="text-xs font-medium text-slate-700 tabular-nums">${escapeHtml(formatDisplayDate(tx.timestamp))}</div>
+                  <div class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                    ${escapeHtml(tx.channel)}
+                  </div>
+                </td>
+                <td class="py-3 px-4 align-top">
+                  <input
+                    type="text"
+                    value="${escapeHtml(tx.merchant)}"
+                    data-action="edit-merchant"
+                    aria-label="Merchant name"
+                    class="w-full bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-200 focus:border-emerald-500 rounded-lg px-2 py-1 -ml-2 text-xs font-semibold text-slate-800 focus:outline-none transition"
+                  />
+                </td>
+                <td class="py-3 px-4 whitespace-nowrap align-top">
+                  <div class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1">
+                    <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: ${badgeColor}"></span>
+                    <select
+                      data-action="edit-category"
+                      aria-label="Transaction category"
+                      class="text-xs font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+                    >
+                      ${categoryOptions}
+                    </select>
+                  </div>
+                  <div class="mt-1.5 flex items-center gap-1.5">
+                    <select data-action="edit-kind" aria-label="Loan status" class="text-[11px] rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-slate-600 focus:outline-none cursor-pointer">
+                      <option value="" ${!tx.kind ? 'selected' : ''}>Normal</option>
+                      <option value="lent" ${tx.kind === 'lent' ? 'selected' : ''}>Lent</option>
+                      <option value="repaid" ${tx.kind === 'repaid' ? 'selected' : ''}>Repaid</option>
+                    </select>
+                    ${tx.kind ? `<input type="text" list="friend-names" data-action="edit-person" value="${escapeHtml(tx.person || '')}" placeholder="Friend name" aria-label="Friend name" class="w-28 text-[11px] rounded-md border border-slate-200 bg-white px-1.5 py-0.5 focus:outline-none focus:border-emerald-500" />` : ''}
+                  </div>
+                </td>
+                <td class="py-3 px-4 whitespace-nowrap text-right align-top tabular-nums">
+                  <span class="text-xs font-bold ${amountClass}">${sign} ${formatLKR(tx.amount)}</span>
+                </td>
+                <td class="py-3 px-3 text-center align-top">
+                  <button
+                    type="button"
+                    data-action="delete-tx"
+                    title="Delete transaction"
+                    aria-label="Delete transaction"
+                    class="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      };
+
+      /* ---------- NEW: insights, top merchants, CSV ---------- */
+
+      const monthKeyOffset = (key, offset) => {
+        const [y, m] = key.split('-').map(Number);
+        const d = new Date(y, m - 1 + offset, 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      };
+
+      const insightCard = (label, value, sub, tone = 'text-slate-900') => `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">${label}</p>
+          <p class="mt-2 text-lg font-bold tabular-nums ${tone} truncate">${value}</p>
+          <p class="mt-0.5 text-xs text-slate-500 truncate">${sub}</p>
+        </div>`;
+
+      const renderInsights = (period) => {
+        const expenses = period.filter((t) => t.type === 'expense');
+        const total = expenses.reduce((s, t) => s + t.amount, 0);
+
+        if (expenses.length === 0) {
+          el.insights.innerHTML = '';
+          el.topMerchants.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No expenses in this period.</p>';
+          return;
+        }
+
+        const now = new Date();
+        const nowKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const isCurrentMonth = selectedMonth === nowKey;
+        let days;
+        let daysInMonth = 0;
+        if (selectedMonth === 'ALL') {
+          const dates = expenses.map((t) => new Date(t.timestamp.slice(0, 10)).getTime());
+          days = Math.round((Math.max(...dates) - Math.min(...dates)) / 86400000) + 1;
+        } else {
+          const [y, m] = selectedMonth.split('-').map(Number);
+          daysInMonth = new Date(y, m, 0).getDate();
+          days = isCurrentMonth ? now.getDate() : daysInMonth;
+        }
+
+        let deltaHtml = insightCard('Vs Last Month', '—', 'Pick a single month');
+        if (selectedMonth !== 'ALL') {
+          const prevTotal = transactions
+            .filter((t) => t.type === 'expense' && !t.kind && t.monthKey === monthKeyOffset(selectedMonth, -1))
+            .reduce((s, t) => s + t.amount, 0);
+          if (prevTotal > 0) {
+            const pct = ((total - prevTotal) / prevTotal) * 100;
+            deltaHtml = insightCard(
+              'Vs Last Month',
+              `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct).toFixed(0)}%`,
+              `Last month: ${formatCompactLKR(prevTotal)}`,
+              pct > 0 ? 'text-rose-600' : 'text-emerald-600'
+            );
+          } else {
+            deltaHtml = insightCard('Vs Last Month', '—', 'No data for last month');
+          }
+        }
+
+        const biggest = expenses.reduce((a, b) => (b.amount > a.amount ? b : a));
+        const byMerchant = {};
+        for (const t of expenses) {
+          const k = t.merchant.toUpperCase();
+          byMerchant[k] ??= { name: t.merchant, amount: 0, count: 0 };
+          byMerchant[k].amount += t.amount;
+          byMerchant[k].count++;
+        }
+        const merchants = Object.values(byMerchant).sort((a, b) => b.amount - a.amount);
+
+        const projection = isCurrentMonth
+          ? insightCard('Month-End Projection', formatCompactLKR((total / days) * daysInMonth), 'At your current pace', 'text-amber-600')
+          : insightCard('Transactions', String(expenses.length), 'Expense entries');
+
+        el.insights.innerHTML =
+          insightCard('Daily Average', formatCompactLKR(total / days), `Over ${days} day${days === 1 ? '' : 's'}`) +
+          deltaHtml +
+          insightCard('Biggest Expense', formatCompactLKR(biggest.amount), escapeHtml(biggest.merchant)) +
+          insightCard('Top Merchant', escapeHtml(merchants[0].name), `${formatCompactLKR(merchants[0].amount)} · ${merchants[0].count}×`) +
+          projection;
+
+        const max = merchants[0].amount;
+        el.topMerchants.innerHTML = merchants.slice(0, 8).map((m) => `
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-40 truncate font-medium text-slate-800">${escapeHtml(m.name)}</span>
+            <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" style="width:${(m.amount / max) * 100}%"></div>
+            </div>
+            <span class="w-24 text-right font-semibold tabular-nums">${formatCompactLKR(m.amount)}</span>
+            <span class="w-8 text-right text-slate-400">${m.count}×</span>
+          </div>`).join('');
+      };
+
+      const exportCsv = () => {
+        const rows = (selectedMonth === 'ALL' ? transactions : transactions.filter((t) => t.monthKey === selectedMonth))
+          .slice()
+          .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+        if (!rows.length) {
+          showToast('Nothing to export.', 'warning');
+          return;
+        }
+        const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+        const lines = [['Date', 'Type', 'Category', 'Merchant', 'Channel', 'Amount', 'Loan', 'Person'].join(',')]
+          .concat(rows.map((t) => [t.timestamp.slice(0, 10), t.type, q(t.category), q(t.merchant), t.channel, t.amount.toFixed(2), t.kind || '', q(t.person || '')].join(',')));
+        const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+        const a = Object.assign(document.createElement('a'), {
+          href: URL.createObjectURL(blob),
+          download: `rupeepulse-${selectedMonth}.csv`
+        });
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(a.href);
+        showToast(`Exported ${rows.length} rows.`, 'success');
+      };
+
+      const renderFriendsLedger = () => {
+        const people = {};
+        for (const t of transactions) {
+          if (!t.kind) continue;
+          const name = (t.person || '').trim() || 'Unnamed';
+          const key = name.toUpperCase();
+          people[key] ??= { name, lent: 0, repaid: 0 };
+          people[key][t.kind === 'lent' ? 'lent' : 'repaid'] += t.amount;
+        }
+
+        const rows = Object.values(people)
+          .map((p) => ({ ...p, owed: p.lent - p.repaid }))
+          .sort((a, b) => b.owed - a.owed);
+
+        el.friendNames.innerHTML = rows
+          .filter((r) => r.name !== 'Unnamed')
+          .map((r) => `<option value="${escapeHtml(r.name)}"></option>`)
+          .join('');
+
+        if (rows.length === 0) {
+          el.friendsTotal.textContent = '';
+          el.friendsLedger.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No loans yet. Use the "Normal / Lent / Repaid" dropdown on any transaction.</p>';
+          return;
+        }
+
+        const totalOwed = rows.reduce((s, r) => s + Math.max(r.owed, 0), 0);
+        el.friendsTotal.textContent = totalOwed > 0 ? `Owed to you: ${formatLKR(totalOwed)}` : 'All settled';
+
+        el.friendsLedger.innerHTML = rows.map((r) => {
+          const settled = Math.abs(r.owed) < 0.005;
+          const badge = settled
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">Settled</span>'
+            : r.owed > 0
+              ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold">Owes you ${formatLKR(r.owed)}</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 font-semibold">You owe ${formatLKR(-r.owed)}</span>`;
+          return `
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5 text-xs">
+              <div class="min-w-0">
+                <p class="font-semibold text-slate-800 truncate">${escapeHtml(r.name)}</p>
+                <p class="text-slate-500 tabular-nums">Lent ${formatCompactLKR(r.lent)} · Returned ${formatCompactLKR(r.repaid)}</p>
+              </div>
+              ${badge}
+            </div>`;
+        }).join('');
+      };
+
+      const renderApp = (preferLatestMonth = false) => {
+        el.dbCountBadge.textContent = `${transactions.length} saved`;
+        syncMonthSelector(preferLatestMonth);
+
+        const periodTransactions =
+          selectedMonth === 'ALL'
+            ? transactions
+            : transactions.filter((t) => t.monthKey === selectedMonth);
+
+        const analytics = periodTransactions.filter((t) => !t.kind);
+        renderKPIs(analytics);
+        renderInsights(analytics);
+        renderMonthlyCategoryMatrix();
+        renderCategoryBreakdown(analytics);
+        renderFriendsLedger();
+        renderLedger(periodTransactions);
+      };
+
+      const handleParseAndSave = () => {
+        const raw = el.smsInput.value;
+        if (!raw.trim()) {
+          showToast('Please paste at least one SMS message first.', 'warning');
+          el.smsInput.focus();
+          return;
+        }
+
+        const { parsed, unrecognizedCount } = parseBankSmsBatch(raw);
+
+        if (parsed.length === 0) {
+          el.parseFeedback.innerHTML = '<span class="text-rose-600 font-medium">No valid bank SMS alerts detected. Check format and try again.</span>';
+          showToast('Could not detect a valid transaction format.', 'error');
+          return;
+        }
+
+        const existingIds = new Set(transactions.map((t) => t.id));
+        let addedCount = 0;
+        let duplicateCount = 0;
+        let newestMonth = null;
+
+        for (const item of parsed) {
+          if (existingIds.has(item.id)) {
+            duplicateCount++;
+            continue;
+          }
+          existingIds.add(item.id);
+          transactions.push(item);
+          addedCount++;
+          if (!newestMonth || item.monthKey > newestMonth) {
+            newestMonth = item.monthKey;
+          }
+        }
+
+        if (addedCount > 0) {
+          saveToStorage();
+          if (newestMonth) {
+            selectedMonth = newestMonth;
+          }
+          renderApp(false);
+          el.smsInput.value = '';
+        }
+
+        const summaryParts = [];
+        if (addedCount > 0) summaryParts.push(`${addedCount} added`);
+        if (duplicateCount > 0) summaryParts.push(`${duplicateCount} duplicate${duplicateCount === 1 ? '' : 's'} skipped`);
+        if (unrecognizedCount > 0) summaryParts.push(`${unrecognizedCount} unrecognized`);
+
+        el.parseFeedback.innerHTML = `<span class="font-medium text-emerald-700">${summaryParts.join(' · ')}</span>`;
+        showToast(
+          addedCount > 0
+            ? `Saved ${addedCount} new transaction${addedCount === 1 ? '' : 's'}.`
+            : 'All pasted messages were already saved.',
+          addedCount > 0 ? 'success' : 'warning'
+        );
+      };
+
+      el.btnParseSms.addEventListener('click', handleParseAndSave);
+
+      el.btnLoadSample.addEventListener('click', () => {
+        el.smsInput.value = SAMPLE_SMS_BATCH;
+        el.parseFeedback.textContent = 'Sample multi-month SMS batch loaded (including Salary credits). Click "Parse & Save Transactions".';
+      });
+
+      el.btnClearTextarea.addEventListener('click', () => {
+        el.smsInput.value = '';
+        el.parseFeedback.textContent = 'Ready to parse debit, salary credit, POS, ATM, and CEFTS alerts.';
+      });
+
+      el.monthSelector.addEventListener('change', (e) => {
+        selectedMonth = e.target.value;
+        renderApp(false);
+      });
+
+      el.btnPrevMonth.addEventListener('click', () => {
+        const months = getAvailableMonths();
+        if (months.length === 0) return;
+        if (selectedMonth === 'ALL') {
+          selectedMonth = months[0];
+        } else {
+          const idx = months.indexOf(selectedMonth);
+          if (idx < months.length - 1) selectedMonth = months[idx + 1];
+        }
+        renderApp(false);
+      });
+
+      el.btnNextMonth.addEventListener('click', () => {
+        const months = getAvailableMonths();
+        if (months.length === 0 || selectedMonth === 'ALL') return;
+        const idx = months.indexOf(selectedMonth);
+        if (idx > 0) {
+          selectedMonth = months[idx - 1];
+        } else {
+          selectedMonth = 'ALL';
+        }
+        renderApp(false);
+      });
+
+      el.filterSearch.addEventListener('input', (e) => {
+        filterSearch = e.target.value;
+        renderApp(false);
+      });
+
+      el.filterType.addEventListener('change', (e) => {
+        filterType = e.target.value;
+        renderApp(false);
+      });
+
+      el.filterCategory.addEventListener('change', (e) => {
+        filterCategory = e.target.value;
+        renderApp(false);
+      });
+
+      el.btnClearCatFilter.addEventListener('click', () => {
+        filterCategory = 'ALL';
+        el.filterCategory.value = 'ALL';
+        renderApp(false);
+      });
+
+      el.categoryBars.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="select-breakdown-cat"]');
+        if (!btn) return;
+        const cat = btn.dataset.category;
+        filterCategory = filterCategory === cat ? 'ALL' : cat;
+        el.filterCategory.value = filterCategory;
+        if (filterCategory !== 'ALL') {
+          filterType = 'expense';
+          el.filterType.value = 'expense';
+        }
+        renderApp(false);
+      });
+
+      const setMatrixMode = (mode) => {
+        matrixMode = mode;
+        const activeCls = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition';
+        const inactiveCls = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+        el.btnMatrixExpense.className = mode === 'expense' ? activeCls : inactiveCls;
+        el.btnMatrixIncome.className = mode === 'income' ? activeCls : inactiveCls;
+        renderMonthlyCategoryMatrix();
+      };
+
+      el.btnMatrixExpense.addEventListener('click', () => setMatrixMode('expense'));
+      el.btnMatrixIncome.addEventListener('click', () => setMatrixMode('income'));
+
+      const handleMatrixClick = (e) => {
+        const cellBtn = e.target.closest('button[data-action="select-matrix-cell"]');
+        if (cellBtn) {
+          selectedMonth = cellBtn.dataset.month;
+          filterCategory = cellBtn.dataset.category;
+          filterType = matrixMode;
+          el.filterCategory.value = filterCategory;
+          el.filterType.value = filterType;
+          renderApp(false);
+          showToast(`Filtered: ${formatShortMonthLabel(selectedMonth)} · ${filterCategory}`, 'info');
+          return;
+        }
+
+        const monthBtn = e.target.closest('button[data-action="select-matrix-month"]');
+        if (monthBtn) {
+          selectedMonth = monthBtn.dataset.month;
+          renderApp(false);
+          showToast(`Viewing ${formatMonthLabel(selectedMonth)}`, 'info');
+        }
+      };
+
+      el.monthlyStackedChart.addEventListener('click', handleMatrixClick);
+      el.matrixThead.addEventListener('click', handleMatrixClick);
+      el.matrixTbody.addEventListener('click', handleMatrixClick);
+
+      el.transactionsTbody.addEventListener('change', (e) => {
+        const target = e.target;
+        const row = target.closest('tr[data-id]');
+        if (!row) return;
+        const id = row.dataset.id;
+        const tx = transactions.find((t) => t.id === id);
+        if (!tx) return;
+
+        if (target.dataset.action === 'edit-category') {
+          if (target.value === NEW_CAT_VALUE) {
+            target.value = tx.category;
+            openCategoryModal({ txId: tx.id });
+            return;
+          }
+          tx.category = target.value;
+          saveToStorage();
+          renderApp(false);
+          showToast(`Category updated to ${tx.category}`, 'info');
+        } else if (target.dataset.action === 'edit-merchant') {
+          const cleaned = target.value.trim();
+          if (cleaned) {
+            tx.merchant = cleaned;
+            saveToStorage();
+            renderApp(false);
+            showToast('Merchant name updated', 'info');
+          } else {
+            target.value = tx.merchant;
+          }
+        } else if (target.dataset.action === 'edit-kind') {
+          tx.kind = target.value || undefined;
+          if (!tx.kind) delete tx.person;
+          saveToStorage();
+          renderApp(false);
+          if (tx.kind) showToast("Now type the friend's name", 'info');
+        } else if (target.dataset.action === 'edit-person') {
+          tx.person = target.value.trim();
+          saveToStorage();
+          renderApp(false);
+        }
+      });
+
+      el.transactionsTbody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="delete-tx"]');
+        if (!btn) return;
+        const row = btn.closest('tr[data-id]');
+        if (!row) return;
+        const id = row.dataset.id;
+        transactions = transactions.filter((t) => t.id !== id);
+        saveToStorage();
+        renderApp(false);
+        showToast('Transaction deleted', 'info');
+      });
+
+      el.btnExportCsv.addEventListener('click', exportCsv);
+
+      el.btnExportJson.addEventListener('click', () => {
+        if (transactions.length === 0) {
+          showToast('No transactions to export.', 'warning');
+          return;
+        }
+        const payload = {
+          app: 'RupeePulse',
+          exportedAt: new Date().toISOString(),
+          count: transactions.length,
+          customCategories,
+          transactions
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rupeepulse-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('JSON backup downloaded.', 'success');
+      });
+
+      el.inputImportJson.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const parsed = JSON.parse(String(event.target?.result || '{}'));
+            const incoming = Array.isArray(parsed) ? parsed : parsed.transactions;
+            if (!Array.isArray(incoming)) throw new Error('Invalid format');
+
+            if (Array.isArray(parsed.customCategories)) {
+              parsed.customCategories.forEach((c) => {
+                if (c && typeof c.name === 'string' && c.name.trim()) registerCategory(c.name, c.color);
+              });
+            }
+
+            const existingIds = new Set(transactions.map((t) => t.id));
+            let importedCount = 0;
+
+            for (const item of incoming) {
+              if (!item || typeof item.amount !== 'number' || !item.monthKey || !item.merchant) continue;
+              const id = item.id || createDeterministicHash(`${item.timestamp}|${item.amount}|${item.type}|${item.merchant}`);
+              if (existingIds.has(id)) continue;
+              existingIds.add(id);
+              transactions.push({
+                id,
+                amount: item.amount,
+                currency: item.currency || 'LKR',
+                type: item.type === 'income' ? 'income' : 'expense',
+                accountMask: item.accountMask || 'MANUAL',
+                channel: item.channel || 'IMPORT',
+                merchant: String(item.merchant),
+                category: typeof item.category === 'string' && item.category.trim() ? registerCategory(item.category) : 'Uncategorized',
+                timestamp: item.timestamp || `${item.monthKey}-01T00:00:00`,
+                monthKey: item.monthKey,
+                source: item.source || 'JSON',
+                kind: item.kind === 'lent' || item.kind === 'repaid' ? item.kind : undefined,
+                person: item.person || undefined
+              });
+              importedCount++;
+            }
+
+            saveToStorage();
+            saveCustomCategories();
+            populateCategoryDropdowns();
+            renderApp(true);
+            showToast(`Imported ${importedCount} new transaction${importedCount === 1 ? '' : 's'}.`, 'success');
+          } catch {
+            showToast('Invalid JSON backup file.', 'error');
+          } finally {
+            el.inputImportJson.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      el.btnClearData.addEventListener('click', () => {
+        if (transactions.length === 0) {
+          showToast('Database is already empty.', 'info');
+          return;
+        }
+        el.confirmModal.classList.remove('hidden');
+        el.confirmModal.classList.add('flex');
+      });
+
+      el.btnConfirmCancel.addEventListener('click', () => {
+        el.confirmModal.classList.add('hidden');
+        el.confirmModal.classList.remove('flex');
+      });
+
+      el.btnConfirmProceed.addEventListener('click', () => {
+        transactions = [];
+        localStorage.removeItem(STORAGE_KEY);
+        selectedMonth = 'ALL';
+        renderApp(false);
+        el.confirmModal.classList.add('hidden');
+        el.confirmModal.classList.remove('flex');
+        showToast('All data cleared.', 'info');
+      });
+
+      const openManualModal = () => {
+        el.manualDate.value = new Date().toISOString().slice(0, 10);
+        el.manualAmount.value = '';
+        el.manualMerchant.value = '';
+        el.manualType.value = 'expense';
+        el.manualCategory.value = 'Dining & Food';
+        el.manualKind.value = '';
+        el.manualPerson.value = '';
+        el.manualModal.classList.remove('hidden');
+        el.manualModal.classList.add('flex');
+        el.manualAmount.focus();
+      };
+
+      const closeManualModal = () => {
+        el.manualModal.classList.add('hidden');
+        el.manualModal.classList.remove('flex');
+      };
+
+      el.btnOpenManual.addEventListener('click', openManualModal);
+      el.btnCloseManual.addEventListener('click', closeManualModal);
+      el.btnCancelManual.addEventListener('click', closeManualModal);
+
+      el.manualType.addEventListener('change', (e) => {
+        if (e.target.value === 'income') {
+          el.manualCategory.value = 'Salary';
+        } else if (el.manualCategory.value === 'Salary' || el.manualCategory.value === 'Income') {
+          el.manualCategory.value = 'Uncategorized';
+        }
+      });
+
+      el.manualCategory.addEventListener('change', (e) => {
+        if (e.target.value === NEW_CAT_VALUE) {
+          e.target.value = 'Uncategorized';
+          openCategoryModal({ manual: true });
+        }
+      });
+
+      el.btnOpenCategories.addEventListener('click', () => openCategoryModal({}));
+      el.btnCloseCategory.addEventListener('click', closeCategoryModal);
+      el.btnCancelCategory.addEventListener('click', closeCategoryModal);
+
+      el.categorySwatches.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-color]');
+        if (!btn) return;
+        selectedSwatch = btn.dataset.color;
+        renderSwatches();
+      });
+
+      el.categoryList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-remove-cat]');
+        if (!btn) return;
+        const name = btn.dataset.removeCat;
+        if (!window.confirm(`Remove "${name}"? Its transactions will move to Uncategorized.`)) return;
+        removeCategory(name);
+        renderCustomCatList();
+        showToast(`Removed ${name}`, 'info');
+      });
+
+      el.categoryForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const typed = el.categoryName.value.trim().replace(/\s+/g, ' ');
+        if (!typed || typed === NEW_CAT_VALUE) {
+          el.categoryError.textContent = 'Please enter a category name.';
+          el.categoryError.classList.remove('hidden');
+          return;
+        }
+
+        const alreadyExisted = Boolean(findCategory(typed));
+        const name = registerCategory(typed, selectedSwatch);
+        if (!alreadyExisted) saveCustomCategories();
+
+        if (categoryModalCtx.txId) {
+          const tx = transactions.find((t) => t.id === categoryModalCtx.txId);
+          if (tx) {
+            tx.category = name;
+            saveToStorage();
+          }
+        }
+
+        populateCategoryDropdowns();
+        if (categoryModalCtx.manual) el.manualCategory.value = name;
+        const assigned = Boolean(categoryModalCtx.txId);
+        const keepOpen = !categoryModalCtx.txId && !categoryModalCtx.manual;
+
+        renderApp(false);
+        if (keepOpen) {
+          el.categoryName.value = '';
+          selectedSwatch = nextPaletteColor();
+          renderSwatches();
+          renderCustomCatList();
+          el.categoryName.focus();
+        } else {
+          closeCategoryModal();
+        }
+        showToast(
+          alreadyExisted ? `Using existing category "${name}"` : assigned ? `Created "${name}" and assigned it` : `Created category "${name}"`,
+          'success'
+        );
+      });
+
+      el.manualKind.addEventListener('change', (e) => {
+        if (e.target.value === 'lent') el.manualType.value = 'expense';
+        if (e.target.value === 'repaid') el.manualType.value = 'income';
+      });
+
+      el.manualForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const type = el.manualType.value;
+        const amount = Number.parseFloat(el.manualAmount.value);
+        const merchant = el.manualMerchant.value.trim();
+        const category = el.manualCategory.value;
+        const dateVal = el.manualDate.value;
+
+        if (!merchant || Number.isNaN(amount) || amount <= 0 || !dateVal) return;
+
+        const monthKey = dateVal.slice(0, 7);
+        const timestamp = `${dateVal}T12:00:00`;
+        const id = createDeterministicHash(`MANUAL|${timestamp}|${amount}|${merchant}|${Date.now()}`);
+
+        transactions.push({
+          id,
+          amount,
+          currency: 'LKR',
+          type,
+          accountMask: 'CASH',
+          channel: 'MANUAL',
+          merchant,
+          category,
+          timestamp,
+          monthKey,
+          source: 'MANUAL',
+          kind: el.manualKind.value || undefined,
+          person: el.manualPerson.value.trim() || undefined
+        });
+
+        saveToStorage();
+        selectedMonth = monthKey;
+        renderApp(false);
+        closeManualModal();
+        showToast('Manual entry added.', 'success');
+      });
+
+      loadCustomCategories();
+      populateCategoryDropdowns();
+      transactions = loadFromStorage();
+      renderApp(true);
+    })();
+  </script>
+</body>
+</html>
